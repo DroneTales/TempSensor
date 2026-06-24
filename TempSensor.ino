@@ -638,7 +638,8 @@ void ReadSensorTask(void* pvParameter)
                     if (!Error)
                     {
                         uint8_t Total = Data[0] + Data[1] + Data[2] + Data[3];
-                        if (Data[4] == Total) {
+                        if (Data[4] == Total)
+                        {
                             #ifdef DHT22
                                 Humidity = (Data[0] * 256 + Data[1]) * 0.1;
                                 Temperature = ((Data[2] & 0x7f) * 256 + Data[3]) * 0.1;
