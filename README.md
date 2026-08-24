@@ -1,24 +1,24 @@
-# Humidity and temperature sensor for Apple Home
+# Датчик температуры и влажности для Apple Home
 
-In this repository, you will find firmware and a schematic for a humidity and temperature sensor with an OLED display that can be used with your Apple Home. Should you have any questions, please do not hesitate to contact me at gully.horror0w@icloud.com.      
+В этой репозитории вы найдете прошивку и схему для датчика температуры и влажности с OLED дисплеем, совместимого с Apple Home. Если у вас возникли какие либо вопросы смело задавайте из в моем [телеграм канале](t.me/drone_tales),  
  
-**Required components**
+**Используемые компоненты**
 
-- Humidity and temperature sensor DHT11 - 1 pcs.
+- Датчик температуры и влажности DHT11 - 1 pcs.
 - OLED SSD1306 128x64 i2c - 1 pcs.
 - ESP32C3FN4 Super Mini - 1 pcs.
 - Resistor 10K - 1 pcs.
 - Button - 1 pcs.
 - 5V 1A power supply - 1 pcs.
  
-**Required Arduino libraries**
+**Используемые библиотеки Arduino**
 
 - esp32 by Espressif Systems (board) 3.3.7
 - HomeSpan 2.1.7
 - Adafruit GFX Library 1.12.4
 - Adafruit SSD1306 2.5.16
  
-**Arduino IDE settings**
+**Настройки Arduino IDE**
 
 - Board: ESP32C3 Dev BModule
 - ESP CDC On Boot: Enabled
@@ -33,11 +33,3 @@ In this repository, you will find firmware and a schematic for a humidity and te
 - Upload Speed: 921600
 - Zigbee Mode: Disabled
 - Programmer: Esptool
-
-## Support the author
-
-If you like what I am doing, you can support me using one of the links below:  
-
-**BuyMeACoffee**: https://buymeacoffee.com/dronetales  
-**Boosty**: https://boosty.to/drone_tales/donate  
-**PayPal**: mike@btframework.com  
