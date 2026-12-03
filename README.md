@@ -1,6 +1,6 @@
 # Temperature and Humidity Sensor for Apple Home
 
-<img width="1536" height="2048" alt="491916310_10160586494331126_5455367516919331053_n" src="https://github.com/user-attachments/assets/7468bf4b-c164-48d9-9f87-8426f57694c0" />
+<img width="615" height="938" alt="491916310_10160586494331126_5455367516919331053_n" src="https://github.com/user-attachments/assets/63f2d101-4d11-464f-bcc0-7a7e1381ae90" />
 
 A small desk sensor: a DHT11 on the side, a 128×64 OLED on the front, an ESP32-C3 inside. Temperature and humidity go
 to Apple Home, and the same numbers are shown on the screen — large enough to read from across the room.
