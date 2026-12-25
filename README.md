@@ -59,6 +59,10 @@ Files worth knowing about: [wiring/](wiring) — schematics and Fritzing source,
 - Zigbee Mode: Disabled
 - Programmer: Esptool
 
+### Videos
+
+1. [Apple Home: A DIY Temperature and Humidity Sensor](https://youtu.be/CxgiTkTlNZg) — the complete build: the printed case, the board, the wiring and the first power-up. Russian audio, no English subtitles.
+
 ## How it works
 
 There is no DHT library in the project. The sensor answers with a train of pulses whose length encodes the bits, so the
