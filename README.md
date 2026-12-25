@@ -93,14 +93,14 @@ A breadboard layout for a dev board is in `wiring/WiringDevBoard.png`, and the e
 
 | Signal | ESP32-C3 |
 |--------|----------|
-| DHT data | GPIO10, with a 10 kΩ pull-up to 5 V |
+| DHT data | GPIO10, with a 10 kΩ pull-up to 3.3 V |
 | OLED SDA | GPIO4 |
 | OLED SCL | GPIO5 |
 | Button | GPIO9 to GND |
 | Status LED | GPIO8 — the LED already on the Super Mini board, nothing to wire |
 | Power | 5 V and GND |
 
-The OLED module and the sensor both run from 5 V; the I2C address of the display is `0x3C`.
+The OLED module and the sensor both run from 3.3 V; the I2C address of the display is `0x3C`.
 
 ## Case
 
