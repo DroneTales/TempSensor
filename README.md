@@ -139,8 +139,8 @@ is a STEP model of the ESP32-C3 Super Mini and a drawing of the OLED, so the cas
    compiled-in code. Save; the device reboots and joins your home Wi-Fi.
 6. In the Home app, add the accessory and enter the setup code **629-05-821** (eight digits `62905821`, as set in the
    firmware).
-7. After pairing, the device is shown as a bridge with two sensors — temperature and humidity — and the screen
-   switches to the readings.
+7. After pairing, the device is shown as a bridge named **DroneTales Smart Bridge**, with two sensors —
+   **DroneTales Temperature Sensor** and **DroneTales Humidity Sensor** — and the screen switches to the readings.
 
 The device needs a **2.4 GHz** network — the ESP32-C3 has no 5 GHz radio.
 
@@ -159,7 +159,8 @@ The current firmware version is `1.0.4.0`; it is used by `FirmwareRevision` and 
 image uses about 1.5 MB (77 %) of the 2 MB application slot.
 
 To update over Wi-Fi, power the device and make sure it is on the same network as the computer. In the Arduino IDE,
-select the device's network port and upload. The default OTA password is **`homespan-ota`**; change it with
+select the device's network port — it is advertised as **`TempSensor-<accessory ID>`**, with the mDNS hostname
+`TempSensor-<accessory ID>.local` — and upload. The default OTA password is **`homespan-ota`**; change it with
 `homeSpan.enableOTA("...")` or the HomeSpan CLI command `O`. Wi-Fi credentials and HomeKit pairing are preserved.
 
 `MarkOtaValid()` is the polling callback; it calls `homeSpan.markSketchOK()` after the first poll. With
