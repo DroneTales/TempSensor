@@ -23,7 +23,7 @@ Files worth knowing about: [wiring/](wiring) — schematics and Fritzing source,
 
 **Components used**
 
-- DHT11 temperature and humidity sensor - 1 pc. — DHT22 also supported, see below
+- DHT11 temperature and humidity sensor - 1 pc.
 - OLED SSD1306 128×64, I2C - 1 pc.
 - ESP32C3FN4 Super Mini - 1 pc.
 - 10 kΩ resistor - 1 pc. — pull-up on the sensor data line
@@ -70,8 +70,7 @@ HomeSpan runs as a **bridge** with two accessories — a temperature sensor and 
 Home app under one device.
 
 The DHT11 is a cheap sensor with a noticeable offset, so the sketch carries calibration values (`HUMIDITY_OFFSET = 14`,
-`TEMPERATURE_OFFSET = -3`). For a DHT22 uncomment `#define DHT22`: the value is then decoded as a 16-bit number in
-tenths, and the DHT11 offsets are simply not compiled in.
+`TEMPERATURE_OFFSET = -3`).
 
 ## Display
 
@@ -160,8 +159,7 @@ back.
 - The DHT11 is specified at ±2 °C and ±5 % RH. The offsets in the sketch are a calibration against a reference
   thermometer, not a way to make the sensor more accurate.
 - If a read fails, the screen and HomeKit keep the last valid value; `--` appears only before the first successful
-  read. Until then HomeKit shows the lower range values (−2 °C and 15 %). The sketch does not reject readings outside
-  an expected range.
+  read. The sketch does not reject readings outside an expected range.
 - The pairing code is fixed in the sketch (`homeSpan.setPairingCode("62905821")`).
 
 ## Troubleshooting

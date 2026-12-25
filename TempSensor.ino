@@ -58,15 +58,9 @@ const char* const FIRMWARE_VERSION = "1.0.4.0";
 #define OLED_SCREEN_WIDTH       128
 #define OLED_SCREEN_HEIGHT      64
 
-// Uncomment the line below if you use DHT22
-// Comment the line below if you use DHT11
-//#define DHT22
-
-#ifndef DHT22
-    // If you use DHT11 you can correct its measurement by adding some offset
-    #define HUMIDITY_OFFSET     14
-    #define TEMPERATURE_OFFSET  (-3)
-#endif
+// You can correct its measurement by adding some offset
+#define HUMIDITY_OFFSET     14
+#define TEMPERATURE_OFFSET  (-3)
 
 /**************************************************************************************/
 
@@ -116,6 +110,17 @@ EventGroupHandle_t UiTaskWakeupEvent = nullptr;
 
 
 /**************************************************************************************/
+/*                                  Helper functions                                  */
+
+bool IsEqual(const float a, const float b)
+{
+    return ((isnan(a) && isnan(b)) || (a == b));
+}
+
+/**************************************************************************************/
+
+
+/**************************************************************************************/
 /*                                  HomeSpan sensors                                  */
 
 // Device record.
@@ -140,20 +145,27 @@ struct DeviceIdentify : Service::AccessoryInformation
 // Temperature sensor.
 struct TemperatureSensor : Service::TemperatureSensor
 {
+    float               FLastTemperature;
     SpanCharacteristic* FTemperature;
     
     TemperatureSensor() : Service::TemperatureSensor()
     {
+        FLastTemperature = NAN;
+
         FTemperature = new Characteristic::CurrentTemperature(Temperature);
         FTemperature->setRange(DHT_LOW_TEMPERATURE, DHT_HIGH_TEMERATURE);
     }
     
     void loop()
     {
-        if (isnan(Temperature))
-            FTemperature->setVal(DHT_LOW_TEMPERATURE);
-        else
-            FTemperature->setVal(Temperature);
+        if (!IsEqual(Temperature, FLastTemperature))
+        {
+            FLastTemperature = Temperature;
+            if (isnan(FLastTemperature))
+                FTemperature->setVal(DHT_LOW_TEMPERATURE);
+            else
+                FTemperature->setVal(FLastTemperature);
+        }
     }
 };
 
@@ -161,32 +173,28 @@ struct TemperatureSensor : Service::TemperatureSensor
 struct HumiditySensor : Service::HumiditySensor
 {
     SpanCharacteristic* FHumidity;
+    float               FLastHumidity;
     
     HumiditySensor() : Service::HumiditySensor()
     {
+        FLastHumidity = NAN;
+
         FHumidity = new Characteristic::CurrentRelativeHumidity(Humidity);
         FHumidity->setRange(DHT_LOW_HUMIDITY, DHT_HIGH_HUMIDITY);
     }
     
     void loop()
     {
-        if (isnan(Humidity))
-            FHumidity->setVal(DHT_LOW_HUMIDITY);
-        else
-            FHumidity->setVal(Humidity);
+        if (!IsEqual(Humidity, FLastHumidity))
+        {
+            FLastHumidity = Humidity;
+            if (isnan(FLastHumidity))
+                FHumidity->setVal(DHT_LOW_HUMIDITY);
+            else
+                FHumidity->setVal(FLastHumidity);
+        }
     }
 };
-
-/**************************************************************************************/
-
-
-/**************************************************************************************/
-/*                                  Helper functions                                  */
-
-bool IsEqual(const float a, const float b)
-{
-    return ((isnan(a) && isnan(b)) || (a == b));
-}
 
 /**************************************************************************************/
 
@@ -519,11 +527,7 @@ void UiTask(void *pvParameter)
     #define MAX_BLOCKS	48
 #endif
 
-#ifdef DHT22
-    #define DHT_DELAY   2
-#else
-    #define DHT_DELAY   22
-#endif
+#define DHT_DELAY   22
 
 bool IRAM_ATTR DhtRxDone(rmt_channel_handle_t Channel,
     const rmt_rx_done_event_data_t* EventData, void* UserData)
@@ -616,15 +620,8 @@ void ReadSensorTask(void* pvParameter)
                         uint8_t Total = Data[0] + Data[1] + Data[2] + Data[3];
                         if (Data[4] == Total)
                         {
-                            #ifdef DHT22
-                                Humidity = (Data[0] * 256 + Data[1]) * 0.1;
-                                Temperature = ((Data[2] & 0x7f) * 256 + Data[3]) * 0.1;
-                                if (Data[2] & 0x80)
-                                    Temperature = -Temperature;
-                            #else
-                                Humidity = Data[0] + HUMIDITY_OFFSET;
-                                Temperature = Data[2] + TEMPERATURE_OFFSET;
-                            #endif
+                            Humidity = Data[0] + HUMIDITY_OFFSET;
+                            Temperature = Data[2] + TEMPERATURE_OFFSET;
                         }
                     }
                 }
