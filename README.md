@@ -1,11 +1,17 @@
 # Temperature and Humidity Sensor for Apple Home
 
-<p align="center">
-<img width="440" alt="The final view of printed and assembled device" src="https://github.com/user-attachments/assets/63f2d101-4d11-464f-bcc0-7a7e1381ae90" />
-</p>
+![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)
+![Platform: ESP32-C3](https://img.shields.io/badge/platform-ESP32--C3-informational)
+![Connectivity: Wi-Fi](https://img.shields.io/badge/connectivity-Wi--Fi-informational)
+![Sensor: DHT11](https://img.shields.io/badge/sensor-DHT11-informational)
+![Firmware: HomeSpan](https://img.shields.io/badge/firmware-HomeSpan-success)
+![OTA: enabled](https://img.shields.io/badge/OTA-enabled-success)
+![Apple Home: HomeKit](https://img.shields.io/badge/Apple%20Home-HomeKit-success)
 
 A small desk sensor: a DHT11 on the side, a 128×64 OLED on the front, an ESP32-C3 inside. Temperature and humidity go
 to Apple Home, and the same numbers are shown on the screen — large enough to read from across the room.
+
+<img width="1280" height="640" alt="Temp Sensor for Apple Home" src=".github/social-preview.png" />
 
 What makes it different from a bare sensor: the display. It shows the readings when everything is fine, and switches to
 clear status icons while the device is being set up — no guessing what a blinking LED means.
@@ -106,6 +112,10 @@ The OLED module and the sensor both run from 3.3 V; the I2C address of the displ
 Five models in [`models/`](models): `Box.stl` (the body), `TopPlateBox.stl` (the top plate), `OledFace.stl` (the front
 panel), `OledCover.stl` (the bezel around the glass) and `OledLeg.stl` (the stand under the display). In `dims/` there
 is a STEP model of the ESP32-C3 Super Mini and a drawing of the OLED, so the case can be adapted to another board.
+
+<p align="center">
+<img width="360" alt="The assembled sensor on its stand" src="https://github.com/user-attachments/assets/63f2d101-4d11-464f-bcc0-7a7e1381ae90" />
+</p>
 
 ## First start and pairing
 
