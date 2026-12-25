@@ -1,8 +1,8 @@
 // ESP32C3FN4 SuperMini Board
 // ===============================================================
 // Arduino IDE settings:
-//   - Board: ESP32C3 Dev BModule
-//   - ESP CDC On Boot: Enabled
+//   - Board: ESP32C3 Dev Module
+//   - USB CDC On Boot: Enabled
 //   - CPU Frequency: 160MHz (WiFi)
 //   - Core Debug Level: None
 //   - Erase All Flash Before Sketch Upload: Disabled
@@ -10,7 +10,7 @@
 //   - Flash Mode: QIO
 //   - Flash Size: 4MB (32Mb)
 //   - JTAG Adapter: Disabled
-//   - Partition Scheme: Huge APP (3MB No OTA/1MB SPIFFS)
+//   - Partition Scheme: No FS 4MB (2MB APP x2)
 //   - Upload Speed: 921600
 //   - Zigbee Mode: Disabled
 //   - Programmer: Esptool
@@ -20,9 +20,19 @@
 
 #include <Adafruit_SSD1306.h>
 #include <HomeSpan.h>
+#include <SpanRollback.h>
 #include <Fonts/FreeMonoBold18pt7b.h>
 
 #include "Images.h"
+
+
+/**************************************************************************************/
+/*                                  Firmware version                                  */
+
+const char* const FIRMWARE_VERSION = "1.0.4.0";
+
+/**************************************************************************************/
+
 
 /**************************************************************************************/
 /*                                 Hardware  settings                                 */
@@ -63,9 +73,6 @@
 
 /**************************************************************************************/
 /*                                 Firmware  settings                                 */
-
-// Firmware version.
-#define VERSION                 "1.0.0.0"
 
 // How long boot logo should be displayed.
 #define LOGO_SHOW_DELAY         2000
@@ -125,7 +132,7 @@ struct DeviceIdentify : Service::AccessoryInformation
         new Characteristic::Manufacturer("DroneTales");
         new Characteristic::SerialNumber(Sn);
         new Characteristic::Model(Model);
-        new Characteristic::FirmwareRevision(VERSION);
+        new Characteristic::FirmwareRevision(FIRMWARE_VERSION);
         FIdentify = new Characteristic::Identify();
     }
 };
@@ -194,7 +201,8 @@ void DrawBitmap(const int16_t Width, const int16_t Height, const uint8_t Bitmap[
         Bitmap, Width, Height, WHITE);
 }
 
-// Shows the current sensor data. Do it only if the HomeSpan status is HS_PAIRED.
+// Shows the current sensor data. Do it only if HomeSpan is paired, including
+// the active HomeKit connection state (HS_PAIRED or HS_CONNECTED).
 // FirstTime should be set to true only when the function called from HomeSpan status
 // changed callback.
 void DisplaySensorData(const bool FirstTime)
@@ -300,12 +308,6 @@ void DisplayInitialIcon(const HS_STATUS Status)
                 PAIRING_NEEDED_BMP);
             break;
             
-        // HomeSpan is connected to central WiFi network and ther device has been
-        // paired to HomeKit.
-        case HS_PAIRED:
-            // Simple ignore the status. Should never be here.
-            break;
-            
         // User has requested the device to enter into Command Mode.
         case HS_ENTERING_CONFIG_MODE:
             DrawStatus(ENTER_CONFIG_BMP_WIDTH, ENTER_CONFIG_BMP_HEIGHT,
@@ -338,36 +340,6 @@ void DisplayInitialIcon(const HS_STATUS Status)
             DrawStatus(ERASE_WIFI_BMP_WIDTH, ERASE_WIFI_BMP_HEIGHT, ERASE_WIFI_BMP);
             break;
 
-        // User has selected "Exit Command Mode".
-        case HS_CONFIG_MODE_EXIT_SELECTED:
-            // We need to clear display because the status icon was elready shown.
-            ClearDisplay();
-            break;
-            
-        // User has select "Reboot" from the Command Mode.
-        case HS_CONFIG_MODE_REBOOT_SELECTED:
-            // We need to clear display because the status icon was elready shown.
-            ClearDisplay();
-            break;
-            
-        // User has selected "Launch AP Access" from the Command Mode.
-        case HS_CONFIG_MODE_LAUNCH_AP_SELECTED:
-            // We need to clear display because the status icon was elready shown.
-            ClearDisplay();
-            break;
-
-        // User has seleected "Unpair Device" from the Command Mode.
-        case HS_CONFIG_MODE_UNPAIR_SELECTED:
-            // We need to clear display because the status icon was elready shown.
-            ClearDisplay();
-            break;
-
-        // User has selected "Erase WiFi Credentials" from the Command Mode.
-        case HS_CONFIG_MODE_ERASE_WIFI_SELECTED:
-            // We need to clear display because the status icon was elready shown.
-            ClearDisplay();
-            break;
-            
         // HomeSpan is in the process of rebooting the device.
         case HS_REBOOTING:
             DrawStatus(REBOOTING_BMP_WIDTH, REBOOTING_BMP_HEIGHT, REBOOTING_BMP);
@@ -393,19 +365,23 @@ void DisplayInitialIcon(const HS_STATUS Status)
             DrawStatus(AP_TERMINATED_BMP_WIDTH, AP_TERMINATED_BMP_HEIGHT, AP_TERMINATED_BMP);
             break;
             
-        // HomeSpan is in the process of receiving an Over-the-Air software update.
-        case HS_OTA_STARTED:
-            // Should never happen.
-            break;
-        
         // HomeSpan is in the process of scanning for WiFi networks.
         case HS_WIFI_SCANNING:
             DrawStatus(WIFI_SCANNING_BMP_WIDTH, WIFI_SCANNING_BMP_HEIGHT, WIFI_SCANNING_BMP);
             break;
 
-        // HomeSpan is trying to connect to an Ethernet network.
-        case HS_ETH_CONNECTING:
-            // Should never happen.
+        // User has selected "Exit Command Mode".
+        case HS_CONFIG_MODE_EXIT_SELECTED:
+        // User has select "Reboot" from the Command Mode.
+        case HS_CONFIG_MODE_REBOOT_SELECTED:
+        // User has selected "Launch AP Access" from the Command Mode.
+        case HS_CONFIG_MODE_LAUNCH_AP_SELECTED:
+        // User has seleected "Unpair Device" from the Command Mode.
+        case HS_CONFIG_MODE_UNPAIR_SELECTED:
+        // User has selected "Erase WiFi Credentials" from the Command Mode.
+        case HS_CONFIG_MODE_ERASE_WIFI_SELECTED:
+            // We need to clear display because the status icon was elready shown.
+            ClearDisplay();
             break;
     }
 }
@@ -522,7 +498,7 @@ void UiTask(void *pvParameter)
         // status update callback so status has just been changed and the
         // UI should be updated completely (for the first time).
         bool FirstTime = ((Events & UI_WAKEUP_EVENT) != 0);
-        if (HomeSpanStatus == HS_PAIRED)
+        if (HomeSpanStatus == HS_PAIRED || HomeSpanStatus == HS_CONNECTED)
             DisplaySensorData(FirstTime);
         else
             DisplayHomeSpanStatus(FirstTime);
@@ -605,8 +581,8 @@ void ReadSensorTask(void* pvParameter)
     
     while (true)
     {
-        memset(&RxData, sizeof(RxData), 0);
-        memset(Symbols, sizeof(Symbols), 0);
+        memset(&RxData, 0, sizeof(RxData));
+        memset(Symbols, 0, sizeof(Symbols));
 
         gpio_set_level(DHT_PIN, 0);
         vTaskDelay(pdMS_TO_TICKS(DHT_DELAY));
@@ -689,6 +665,33 @@ void HomeSpanStatusUpdate(HS_STATUS Status)
 
 
 /**************************************************************************************/
+/*                                OTA helper functions                                */
+
+bool IsOtaPending()
+{
+    const esp_partition_t* Running = esp_ota_get_running_partition();
+    esp_ota_img_states_t State;
+    return (Running != nullptr &&
+           esp_ota_get_state_partition(Running, &State) == ESP_OK &&
+           State == ESP_OTA_IMG_PENDING_VERIFY);
+}
+
+void MarkOtaValid()
+{
+    homeSpan.markSketchOK();
+}
+
+void Reboot()
+{
+    Serial.flush();
+    delay(100);
+    ESP.restart();
+}
+
+/**************************************************************************************/
+
+
+/**************************************************************************************/
 /*                                  Arduino routines                                  */
 
 void setup()
@@ -720,16 +723,13 @@ void setup()
     // Create UI task wakeup event.
     UiTaskWakeupEvent = xEventGroupCreate();
 
-    // Start UI task.
-    xTaskCreate(UiTask, "UI task", 4000, nullptr, tskIDLE_PRIORITY, nullptr);
-    // Start sensor reading task.
-    xTaskCreate(ReadSensorTask, "Sensor reading", 4000, nullptr,
-        tskIDLE_PRIORITY, nullptr);
-
     // Initialize HomeSpan.
     homeSpan.setControlPin(CONTROL_PIN);
     homeSpan.setStatusPin(STATUS_LED_PIN);
     homeSpan.setPairingCode("62905821");
+    homeSpan.setSketchVersion(FIRMWARE_VERSION);
+    homeSpan.setPollingCallback(MarkOtaValid);
+    homeSpan.enableOTA();
     homeSpan.setStatusCallback(HomeSpanStatusUpdate);
 
     homeSpan.begin(Category::Bridges, "DroneTales Smart Bridge");
@@ -738,7 +738,7 @@ void setup()
     new SpanAccessory();
     new DeviceIdentify("DroneTales HomeKit", "DroneTales Bridge");
     new Service::HAPProtocolInformation();
-    new Characteristic::Version("1.0.0");
+    new Characteristic::Version(FIRMWARE_VERSION);
 
     // Add temperature sensor device.
     new SpanAccessory();
@@ -749,6 +749,23 @@ void setup()
     new SpanAccessory();
     new DeviceIdentify("DroneTales Humidity Sensor", "DHT");
     new HumiditySensor();
+
+    // Start UI task.
+    BaseType_t Res = xTaskCreate(UiTask, "UI task", 4000, nullptr, tskIDLE_PRIORITY, nullptr);
+    if (Res != pdPASS)
+        Serial.println("Failed to UI task");
+    else
+    {
+        // Start sensor reading task.
+        Res = xTaskCreate(ReadSensorTask, "Sensor reading", 4000, nullptr,
+            tskIDLE_PRIORITY, nullptr);
+        if (Res != pdPASS)
+            Serial.println("Failed to Sensor task");
+    }
+    if (Res != pdPASS && IsOtaPending())
+        // Reboot only if OTA is pending to rollback to previous
+        // firmware.
+        Reboot();
 }
 
 void loop()

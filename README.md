@@ -17,7 +17,7 @@ Files worth knowing about: [wiring/](wiring) — schematics and Fritzing source,
 **What it does**
 
 - Temperature and humidity as two sensors in one HomeKit bridge.
-- Big digits on the screen: degrees, percent, and a blinking dot while the data is fresh.
+- Big digits on the screen: degrees, percent, and a blinking dot.
 - During setup the screen explains what is happening — Wi-Fi needed, connecting, pairing, config mode, reset.
 - A printed case with a face plate for the display.
 
@@ -32,15 +32,15 @@ Files worth knowing about: [wiring/](wiring) — schematics and Fritzing source,
 
 **Arduino libraries used**
 
-- esp32 by Espressif Systems - 3.3.7
-- HomeSpan - 2.1.7
-- Adafruit GFX Library - 1.12.4
-- Adafruit SSD1306 - 2.5.16
+- esp32 by Espressif Systems - 3.3.12
+- HomeSpan - 2.1.8
+- Adafruit GFX Library - 2.0.0
+- Adafruit SSD1306 - 2.5.18
 
 **Arduino IDE settings**
 
 - Board: ESP32C3 Dev Module
-- ESP CDC On Boot: Enabled
+- USB CDC On Boot: Enabled
 - CPU Frequency: 160MHz (WiFi)
 - Core Debug Level: None
 - Erase All Flash Before Sketch Upload: Disabled
@@ -48,7 +48,7 @@ Files worth knowing about: [wiring/](wiring) — schematics and Fritzing source,
 - Flash Mode: QIO
 - Flash Size: 4MB (32Mb)
 - JTAG Adapter: Disabled
-- Partition Scheme: Huge APP (3MB No OTA/1MB SPIFFS)
+- Partition Scheme: No FS 4MB (2MB APP x2)
 - Upload Speed: 921600
 - Zigbee Mode: Disabled
 - Programmer: Esptool
@@ -78,7 +78,7 @@ tenths, and the DHT11 offsets are simply not compiled in.
 | When | What is on the screen |
 |------|------------------------|
 | Boot | the logo for two seconds |
-| Paired | temperature in °C and humidity in %, with a blinking dot |
+| Paired or connected | temperature in °C and humidity in %, with a blinking dot |
 | Not configured | a Wi-Fi icon |
 | Connecting | a connecting animation |
 | Not paired | a pairing icon |
@@ -112,34 +112,68 @@ is a STEP model of the ESP32-C3 Super Mini and a drawing of the OLED, so the cas
 
 1. Flash the sketch and open the Serial Monitor at **115200**.
 2. The screen shows the logo for two seconds, then a status icon.
-3. On the first boot HomeSpan opens its own Wi-Fi access point for setup; the name and password are printed on the
-   serial console.
-4. Join that network from your phone and add the accessory in the Home app with the setup code **629-05-821**
-   (eight digits `62905821`, as set in the firmware).
-5. After pairing the device joins your home Wi-Fi, the screen switches to the readings, and two sensors — temperature
-   and humidity — appear in the Home app.
+3. On the first boot there are no Wi-Fi credentials. HomeSpan does **not** start the setup access point by itself.
+   Start it in one of two ways:
+   - type `A` in the serial console; or
+   - press and hold the control button for about **3 seconds** to enter command mode, short-press twice to reach item
+     3, then hold for about **3 seconds** to select it.
+
+   Alternatively, type `W` in the serial console to enter the Wi-Fi credentials directly.
+4. On your phone, join **`HomeSpan-Setup`**. Password: **`homespan`**; both are printed in the serial log when the
+   access point starts. The setup page should open automatically; if it does not, open
+   [http://192.168.4.1](http://192.168.4.1).
+5. Select your **2.4 GHz** home network, enter its password, and leave the pairing code field blank to keep the
+   compiled-in code. Save; the device reboots and joins your home Wi-Fi.
+6. In the Home app, add the accessory and enter the setup code **629-05-821** (eight digits `62905821`, as set in the
+   firmware).
+7. After pairing, the device is shown as a bridge with two sensors — temperature and humidity — and the screen
+   switches to the readings.
 
 The device needs a **2.4 GHz** network — the ESP32-C3 has no 5 GHz radio.
 
 The button on GPIO9 is the HomeSpan control button: it is used for setup only. The screen shows what each press is
 about to do. See the [HomeSpan documentation](https://github.com/HomeSpan/HomeSpan) for the exact gestures.
 
+## Firmware updates (OTA)
+
+The sketch includes `SpanRollback.h` and calls `homeSpan.enableOTA()`. Build it with the **No FS 4MB (2MB APP x2)**
+partition scheme: it has two application slots, so OTA writes the inactive one while the current firmware keeps
+running. The first installation, and any change of the partition scheme, must be done over USB. A device still
+running the old `Huge APP` build needs that USB step once; the old image has no second application slot and cannot
+receive an OTA update.
+
+The current firmware version is `1.0.4.0`; it is used by `FirmwareRevision` and `homeSpan.setSketchVersion()`. The
+image uses about 1.5 MB (77 %) of the 2 MB application slot.
+
+To update over Wi-Fi, power the device and make sure it is on the same network as the computer. In the Arduino IDE,
+select the device's network port and upload. The default OTA password is **`homespan-ota`**; change it with
+`homeSpan.enableOTA("...")` or the HomeSpan CLI command `O`. Wi-Fi credentials and HomeKit pairing are preserved.
+
+`MarkOtaValid()` is the polling callback; it calls `homeSpan.markSketchOK()` after the first poll. With
+`SpanRollback.h`, an OTA image remains `PENDING_VERIFY` until then, and the bootloader rolls back to the previous
+image if the new firmware crashes before validation. Once the image is marked valid, a later crash no longer rolls
+back.
+
 ## Behaviour notes
 
 - Readings are refreshed every **5 seconds**; the display redraws twice a second so the dot keeps blinking.
 - The DHT11 is specified at ±2 °C and ±5 % RH. The offsets in the sketch are a calibration against a reference
   thermometer, not a way to make the sensor more accurate.
-- Readings outside the expected range are treated as invalid and shown as `--`.
-- There is **no OTA**: the partition scheme is `Huge APP`, so updates are done over USB.
+- If a read fails, the screen and HomeKit keep the last valid value; `--` appears only before the first successful
+  read. Until then HomeKit shows the lower range values (−2 °C and 15 %). The sketch does not reject readings outside
+  an expected range.
 - The pairing code is fixed in the sketch (`homeSpan.setPairingCode("62905821")`).
 
 ## Troubleshooting
 
-- **The screen stays dark** — check SDA/SCL (GPIO4/GPIO5), 5 V on the display, and that its address is `0x3C`.
-- **The screen shows `--` instead of numbers** — the sensor is not answering: check the 10 kΩ pull-up, the data wire on
-  GPIO10 and that the sensor is powered.
+- **The screen stays dark** — check SDA/SCL (GPIO4/GPIO5), 3.3 V on the display, and that its address is `0x3C`.
+- **The screen shows `--` instead of numbers** — no valid reading has arrived yet: check the 10 kΩ pull-up, the data
+  wire on GPIO10 and that the sensor is powered. After the first valid read, a failed read keeps the previous value.
 - **The numbers look wrong** — the DHT11 sits next to a heat source, or the calibration offsets do not fit your sensor.
   Compare with a reference and adjust the two defines.
+- **No `HomeSpan-Setup` network appears** — HomeSpan does not start the access point by itself: type `A` in the
+  serial console, or enter command mode (about 3 s hold), select item 3 (about 3 s hold), or type `W` to configure
+  Wi-Fi directly.
 - **The device never appears in the Home app** — check the setup code and that the phone is on a 2.4 GHz network. The
   screen tells you at which step it is stuck.
 - **The device shows icons and does nothing** — it is not paired yet, or the saved Wi-Fi is not reachable. Hold the
