@@ -728,8 +728,7 @@ void setup()
     homeSpan.setPollingCallback(MarkOtaValid);
     homeSpan.enableOTA();
     homeSpan.setStatusCallback(HomeSpanStatusUpdate);
-
-    homeSpan.begin(Category::Bridges, "DroneTales Smart Bridge");
+    homeSpan.begin(Category::Bridges, "DroneTales Smart Bridge", "TempSensor");
 
     // Add bridge device.
     new SpanAccessory();
